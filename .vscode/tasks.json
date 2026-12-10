@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "cargo build backend",
+      "type": "shell",
+      "command": "cargo",
+      "args": ["build", "--manifest-path=backend/Cargo.toml", "--bin=agentcranny"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$rustc"],
+      "group": "build"
+    }
+  ]
+}

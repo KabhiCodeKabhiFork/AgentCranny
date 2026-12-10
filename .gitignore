@@ -1,0 +1,9 @@
+backend/target/
+frontend/node_modules/
+frontend/dist/
+agentcranny.toml
+*.db
+*.db-*
+.DS_Store
+graphify-out/
+agentCranny.app/

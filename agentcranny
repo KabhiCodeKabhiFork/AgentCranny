@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# agentCranny launcher.
+#   ./agentcranny            build what's missing, then start the gateway (same as `start`)
+#   ./agentcranny start      start (rebuilds if sources changed)
+#   ./agentcranny dev        backend + Vite dev server with hot reload (http://127.0.0.1:5173)
+#   ./agentcranny token      print the gateway token
+#   ./agentcranny agents     probe installed agent CLIs
+#   ./agentcranny login      log a provider CLI in (every logged-out agent, or one: login claude)
+#   ./agentcranny service    Linux: install | uninstall | status | logs | restart (systemd user service)
+#   ./agentcranny keys ...   create | list | revoke per-person API keys
+#   ./agentcranny build      force a release build of backend + dashboard
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BIN="$ROOT/backend/target/release/agentcranny"
+cmd="${1:-start}"; shift || true
+
+need() { command -v "$1" >/dev/null || { echo "error: '$1' is required ($2)" >&2; exit 1; }; }
+
+build_frontend() {
+  need npm "install Node.js 18+"
+  [ -d "$ROOT/frontend/node_modules" ] || npm --prefix "$ROOT/frontend" install --no-fund --no-audit
+  npm --prefix "$ROOT/frontend" run build
+}
+build_backend() {
+  need cargo "install Rust from https://rustup.rs"
+  cargo build --release --manifest-path "$ROOT/backend/Cargo.toml"
+}
+stale() { # $1 = artifact, $2.. = source dirs
+  local out="$1"; shift
+  [ -e "$out" ] || return 0
+  [ -n "$(find "$@" -newer "$out" -type f -not -path '*/node_modules/*' 2>/dev/null | head -1)" ]
+}
+
+ensure_built() {
+  if stale "$ROOT/frontend/dist/index.html" "$ROOT/frontend/src" "$ROOT/frontend/index.html"; then build_frontend; fi
+  if stale "$BIN" "$ROOT/backend/src" "$ROOT/backend/migrations" "$ROOT/backend/Cargo.toml"; then build_backend; fi
+}
+
+# systemd *user* service: runs as you, so it uses the same CLI logins as `./agentcranny login`.
+UNIT_NAME=agentcranny.service
+UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$UNIT_NAME"
+service() {
+  [ "$(uname -s)" = Linux ] || { echo "error: 'service' manages a systemd unit and is Linux-only (macOS: launcher/build.sh)" >&2; exit 1; }
+  need systemctl "a systemd-based distribution"
+  local sub="${1:-status}"; shift || true
+  case "$sub" in
+    install)
+      ensure_built
+      mkdir -p "$(dirname "$UNIT")" "$HOME/.agentcranny"
+      chmod 700 "$HOME/.agentcranny"
+      # Captured now so the service finds claude/codex/node wherever they were installed (nvm etc.).
+      local path_env="${PATH//%/%%}"
+      cat > "$UNIT" <<UNIT_EOF
+[Unit]
+Description=agentCranny gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=$ROOT
+ExecStart="$BIN" serve
+Environment="PATH=$path_env"
+# Optional KEY=value lines: AGENTCRANNY_* overrides and api_key account keys. Keep it mode 600.
+EnvironmentFile=-%h/.agentcranny/env
+Restart=on-failure
+RestartSec=5
+# SIGTERM goes to the gateway only; it cancels its agents (5 s grace) before exiting.
+KillMode=mixed
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target
+UNIT_EOF
+      systemctl --user daemon-reload
+      systemctl --user enable --now "$UNIT_NAME"
+      echo "installed $UNIT and started it."
+      if [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" != yes ]; then
+        echo
+        echo "To keep it running after you log out and start it at boot, run once:"
+        echo "  sudo loginctl enable-linger $(id -un)"
+      fi
+      echo
+      echo "Next: ./agentcranny login   (log the agent CLIs in on this server)"
+      echo "      ./agentcranny service logs" ;;
+    uninstall)
+      systemctl --user disable --now "$UNIT_NAME" 2>/dev/null || true
+      rm -f "$UNIT"
+      systemctl --user daemon-reload
+      echo "removed $UNIT (data in ~/.agentcranny is kept)" ;;
+    status)  exec systemctl --user status "$UNIT_NAME" --no-pager "$@" ;;
+    restart) ensure_built; exec systemctl --user restart "$UNIT_NAME" ;;
+    logs)    need journalctl "systemd's journal"; exec journalctl --user -u "$UNIT_NAME" -f "$@" ;;
+    *) echo "usage: ./agentcranny service install | uninstall | status | logs | restart" >&2; exit 1 ;;
+  esac
+}
+
+case "$cmd" in
+  build)  build_frontend; build_backend ;;
+  start)
+    ensure_built
+    cd "$ROOT" && exec "$BIN" serve "$@" ;;
+  service) service "$@" ;;
+  dev)
+    need cargo "install Rust"; need npm "install Node.js"
+    [ -d "$ROOT/frontend/node_modules" ] || npm --prefix "$ROOT/frontend" install --no-fund --no-audit
+    (cd "$ROOT" && cargo run --manifest-path backend/Cargo.toml -- serve "$@") & BACK=$!
+    trap 'kill $BACK 2>/dev/null' EXIT
+    npm --prefix "$ROOT/frontend" run dev ;;
+  token|agents|login|keys|openapi)
+    [ -x "$BIN" ] || build_backend
+    cd "$ROOT" && exec "$BIN" "$cmd" "$@" ;;
+  -h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "unknown command '$cmd' (try --help)" >&2; exit 1 ;;
+esac

@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Debug agentcranny (backend)",
+      "cargo": {
+        "args": ["build", "--manifest-path=backend/Cargo.toml", "--bin=agentcranny", "--package=agentcranny"],
+        "filter": { "name": "agentcranny", "kind": "bin" }
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}/backend",
+      "env": {
+        "RUST_LOG": "debug",
+        "AGENTCRANNY_FRONTEND_DIR": "${workspaceFolder}/frontend/dist"
+      },
+      "sourceLanguages": ["rust"]
+    },
+    {
+      "type": "lldb-dap",
+      "request": "launch",
+      "name": "Debug agentcranny (backend, LLDB DAP)",
+      "preLaunchTask": "cargo build backend",
+      "program": "${workspaceFolder}/backend/target/debug/agentcranny",
+      "args": [],
+      "cwd": "${workspaceFolder}/backend",
+      "env": [
+        "RUST_LOG=debug",
+        "AGENTCRANNY_FRONTEND_DIR=${workspaceFolder}/frontend/dist"
+      ]
+    },
+    {
+      "type": "node-terminal",
+      "request": "launch",
+      "name": "Frontend dev server (vite)",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/frontend"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+# agentCranny configuration. Copy to ./agentcranny.toml or ~/.agentcranny/config.toml.
+# Every key is optional; environment variables (AGENTCRANNY_*) override this file.
+
+host = "127.0.0.1"          # AGENTCRANNY_HOST — keep loopback unless behind an authenticated proxy
+port = 8787                 # AGENTCRANNY_PORT
+# public_url = "https://relay.example.com"  # AGENTCRANNY_PUBLIC_URL — address behind your TLS proxy; only
+#                                            # used for the links printed at startup
+data_dir = "~/.agentcranny" # AGENTCRANNY_DATA_DIR — SQLite DB + gateway token live here
+# database_url = "sqlite:///Users/me/.agentcranny/agentcranny.db"   # AGENTCRANNY_DATABASE_URL
+# frontend_dir = "/path/to/frontend/dist"                            # AGENTCRANNY_FRONTEND_DIR
+
+# Workspaces must resolve (after symlinks/..) inside one of these.  AGENTCRANNY_ALLOWED_ROOTS="a:b"
+allowed_workspace_roots = ["~/Projects", "~/Desktop"]
+
+max_concurrent = 2          # AGENTCRANNY_MAX_CONCURRENT — extra requests wait as "queued"
+default_timeout_secs = 1800 # AGENTCRANNY_TIMEOUT_SECS
+max_timeout_secs = 14400
+max_prompt_bytes = 200000
+
+[usage]
+window_hours = 5                  # rolling window for the budget below (Claude limits are 5-hourly)
+# max_tokens_per_window = 2000000 # AGENTCRANNY_MAX_TOKENS_PER_WINDOW — 429 once exceeded
+# max_tokens_per_request = 300000 # AGENTCRANNY_MAX_TOKENS_PER_REQUEST — default per-run cap
+cache_ttl_secs = 86400            # lifetime of cached "text" answers (requests opt in with "cache": true)
+respect_provider_rate_limits = true
+
+[agents.claude]
+enabled = true
+binary = "claude"                 # AGENTCRANNY_CLAUDE_BIN — name on PATH or absolute path
+permission_mode = "acceptEdits"   # default | acceptEdits | plan | dontAsk | auto  (bypassPermissions is refused)
+allowed_tools = []                # e.g. ["Read", "Edit", "Bash(git status)"]
+disallowed_tools = []
+# model = "sonnet"
+default_profile = "lean"          # full | lean | text — AGENTCRANNY_DEFAULT_PROFILE
+lean_tools = ["Read", "Edit", "Write", "Glob", "Grep", "Bash"]
+text_system_prompt = "You are a concise, accurate assistant. Answer the user's request directly."
+
+[agents.codex]
+enabled = true
+binary = "codex"                  # AGENTCRANNY_CODEX_BIN
+sandbox = "workspace-write"       # read-only | workspace-write  (danger-full-access is refused)
+skip_git_repo_check = false
+# model = "gpt-5-codex"
+
+# ---------------------------------------------------------------- model catalog
+# Built in: claude, haiku, sonnet, opus, codex. Entries with the same id replace them.
+# [[models]]
+# id = "fast"
+# provider = "claude"
+# cli_model = "haiku"
+# aliases = ["cheap"]
+
+# ---------------------------------------------------------------- API key policies
+# `admin` and `member` exist by default. Create keys with `./agentcranny keys create <user> --policy <name>`.
+# [policies.intern]
+# models = ["haiku", "sonnet"]
+# profiles = ["text", "lean"]
+# scopes = ["requests:write", "requests:read:own"]  # requests:read:all, metrics:read, admin
+# workspace_roots = ["~/Projects/sandbox"]
+# max_tokens_per_window = 500000
+# max_concurrent = 2
+# requests_per_minute = 10

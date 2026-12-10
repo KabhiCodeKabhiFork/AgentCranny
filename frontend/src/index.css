@@ -1,0 +1,220 @@
+@import "tailwindcss";
+@import "@fontsource/cormorant-garamond/400.css";
+@import "@fontsource/cormorant-garamond/400-italic.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/lora/400.css";
+@import "@fontsource/lora/400-italic.css";
+@import "@fontsource/lora/600.css";
+
+/* Agent Cranny dashboard: black on paper; yellow only ever on black. Classical type (Cormorant / Lora). */
+@theme {
+  --font-heading: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-body: "Lora", ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-ink: #0e0e0c;
+  --color-paper: #f3ebda;
+  --color-card: #f8f2e6;
+  --color-yellow: #ffd60a;
+  --color-muted: #6b675a;
+  --color-faint: #8a8573;
+  --color-rule: #dedad0;
+  --color-hair: #e8e4d8;
+  --color-cream: #ebe0c9;
+  --color-stone: #c9c4b0;
+  --color-slate: #4a4740;
+  --color-danger: #8a1c1c;
+  --color-term: #d8d2bc;
+  --color-term-muted: #6b6756;
+  --color-term-error: #ff8a7a;
+  --color-term-file: #fff1a8;
+  --color-logo: #f5c518;
+  --color-ink-hover: #2c2a22;
+  --color-dim: #5e5a4c;
+  --color-edge: #3a382e;
+  --color-ash: #bcb7a6;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-ink);
+  }
+  a:hover {
+    color: var(--color-slate);
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-yellow);
+  }
+}
+
+@layer components {
+  .code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  /* Small uppercase label used for column heads and kickers. */
+  .kicker {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  /* Section heading: Cormorant, medium weight. */
+  .h-section {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: 30px;
+    line-height: 1.15;
+  }
+
+  /* Black code surface. */
+  .terminal {
+    margin: 0;
+    background: var(--color-ink);
+    color: var(--color-cream);
+    border-radius: 4px;
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  /* Hairline grid of tiles: top rule in ink, inner rules in --rule. */
+  .tile-grid {
+    display: grid;
+    border-top: 1px solid var(--color-ink);
+    border-left: 1px solid var(--color-rule);
+  }
+  .tile-grid > * {
+    border-right: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-card);
+  }
+
+  /* Segmented control: ink outline, selected = ink fill with yellow text. */
+  .seg {
+    display: flex;
+    border: 1px solid var(--color-ink);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .seg > button {
+    all: unset;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    border-right: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+  }
+  .seg > button:last-child {
+    border-right: 0;
+  }
+  .seg > button:hover {
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+  .seg > button[aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-yellow);
+  }
+  .seg > button:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+  }
+
+  .field {
+    padding: 7px 12px;
+    border: 1px solid var(--color-ink);
+    border-radius: 4px;
+    background: var(--color-card);
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--color-ink);
+    box-sizing: border-box;
+  }
+  .field::placeholder {
+    color: var(--color-faint);
+  }
+
+  /* Data table: hairline rows, uppercase muted heads. */
+  .dtable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .dtable th {
+    text-align: left;
+    padding: 10px 12px;
+    font-weight: 400;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .dtable td {
+    padding: 12px;
+    border-bottom: 1px solid var(--color-hair);
+  }
+  .dtable tbody tr.clickable {
+    cursor: pointer;
+  }
+  .dtable tbody tr.clickable:hover {
+    background: var(--color-cream);
+  }
+
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 6px;
+    border: 1px solid var(--color-ink);
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+}
+
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
